@@ -115,6 +115,11 @@ main = function(){
   cat("DGP: benchmark difficult data\n")
   cat("seed=", cfg$seed, ", n=10^", cfg$pow, "\n", sep = "")
 
+  # warm-up: the first estimations of a session carry one-off costs
+  for(demeaner in list(MapDemeaner(), LsmrDemeaner())){
+    feols(y ~ x1 | id_indiv + id_firm, dat[1:10000, ], demeaner = demeaner)
+  }
+
   timings = list()
   i = 1L
 
@@ -142,6 +147,19 @@ main = function(){
   timings[[i]] = run_pair(
     label = "feols_3fe_unweighted",
     fml = y ~ x1 + x2 | id_indiv + id_firm + id_year,
+    data = dat
+  ); i = i + 1L
+
+  # varying slopes
+  timings[[i]] = run_pair(
+    label = "feols_2fe_1slope",
+    fml = y ~ x1 | id_indiv + id_firm[x2],
+    data = dat
+  ); i = i + 1L
+
+  timings[[i]] = run_pair(
+    label = "feols_3fe_2slopes",
+    fml = y ~ x1 | id_indiv + id_firm[x2] + id_year[x2],
     data = dat
   )
 
