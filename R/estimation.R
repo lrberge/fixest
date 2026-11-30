@@ -596,6 +596,11 @@ feols = function(fml, data, vcov, weights, offset, subset, split, fsplit, split.
     nthreads = get("nthreads", env)
     init = 0
 
+    # the env has the final values: they may come from the demeaner
+    # (also needed when feols is called internally with only `env`)
+    fixef.tol = get("fixef.tol", env)
+    fixef.iter = get("fixef.iter", env)
+
     # demeaned variables
     if(!is.null(dots$X_demean)){
       skip_fixef = TRUE

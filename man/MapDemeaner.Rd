@@ -57,9 +57,9 @@ The LSMR backend is used when there are two or more fixed-effects, with or
 without varying slopes. With a single fixed-effect the solution has a closed
 form and the native backend is always used.
 
-The LSMR backend does not use the argument \code{nthreads}: its number of threads
-is given by the environment variable \code{WITHINR_NUM_THREADS} (default is 1),
-read at the first estimation of the session.
+The LSMR backend runs on \code{nthreads} threads. When \code{nthreads} is 1, which is
+always the case when fixest is built without OpenMP, the environment variable
+\code{WITHINR_NUM_THREADS} gives its number of threads (default is 1).
 }
 \examples{
 

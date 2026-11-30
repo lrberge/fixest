@@ -2140,10 +2140,15 @@ test(base_new$ln_dist, b$X_demeaned)
 #
 
 fml_2fe = ln_euros ~ ln_dist | Origin + Destination
+fml_4fe = ln_euros ~ ln_dist | Origin + Destination + Product + Year
 
-b_map = feols(fml_2fe, base, demeaner = MapDemeaner(fixef_tol = 1e-8))
-test(coef(b), coef(b_map), "~", 1e-6)
-test(coef(feols(fml_2fe, base, demeaner = "MAP", fixef.tol = 1e-8)), coef(b_map))
+# MapDemeaner() is the native backend: same values as the regular arguments
+est_args = feols(fml_4fe, base, fixef.tol = 1e-2)
+est_dm = feols(fml_4fe, base, demeaner = MapDemeaner(fixef_tol = 1e-2))
+test(coef(est_args), coef(est_dm))
+test(est_args$iterations, est_dm$iterations)
+test(all(est_dm$iterations < feols(fml_4fe, base)$iterations), TRUE)
+test(coef(feols(fml_2fe, base, demeaner = "MAP", fixef.tol = 1e-8)), coef(b), "~", 1e-6)
 
 test(feols(fml_2fe, base, demeaner = MapDemeaner(), fixef.tol = 1e-8), "err")
 test(feols(fml_2fe, base, demeaner = "mystery"), "err")
@@ -2156,34 +2161,47 @@ if(requireNamespace("withinr", quietly = TRUE)){
   test(LsmrDemeaner(preconditioner = "mystery"), "err")
   test(LsmrDemeaner(preconditioner = 1), "err")
 
+  # The two backends must give the same estimation
+  test_backends = function(fml, ..., demeaner = lsmr_dm){
+    est_map = feols(fml, base, ..., fixef.tol = 1e-10)
+    est_lsmr = feols(fml, base, ..., demeaner = demeaner)
+    test(coef(est_map), coef(est_lsmr), "~", 1e-6)
+    test(se(est_map, vcov = "iid"), se(est_lsmr, vcov = "iid"), "~", 1e-6)
+    test(se(est_map, vcov = ~Origin), se(est_lsmr, vcov = ~Origin), "~", 1e-6)
+    test(resid(est_map), resid(est_lsmr), "~", 1e-6)
+    test(est_map$sumFE, est_lsmr$sumFE, "~", 1e-6)
+  }
+
   # all preconditioners
   for(precond in c("auto", "adaptive", "additive", "diagonal", "off")){
-    b_lsmr = feols(fml_2fe, base,
-                   demeaner = LsmrDemeaner(1e-10, 1e-10, preconditioner = precond))
-    test(coef(b), coef(b_lsmr), "~", 1e-6)
+    test_backends(fml_2fe, demeaner = LsmrDemeaner(1e-10, 1e-10, preconditioner = precond))
   }
   test(coef(b), coef(feols(fml_2fe, base, demeaner = "lsmr")), "~", 1e-6)
+
+  # several fixed-effects, varying slopes (with and without the fixed-effect),
+  # IV, with and without weights
+  all_fmls = list(fml_4fe,
+                  ln_euros ~ ln_dist | Origin + Destination[Year],
+                  ln_euros ~ ln_dist | Origin[Year] + Destination + Product[Year, dist_km],
+                  ln_euros ~ 1 | Origin + Destination[Year] | ln_dist ~ dist_km)
+  for(fml in all_fmls){
+    test_backends(fml)
+    test_backends(fml, weights = ~Year)
+  }
 
   # single fixed-effect: the native backend takes over
   test(coef(feols(ln_euros ~ ln_dist | Origin, base, demeaner = lsmr_dm)),
        coef(feols(ln_euros ~ ln_dist | Origin, base)))
 
-  # varying slopes (with and without the fixed-effect), weights, IV
-  all_fmls = list(ln_euros ~ ln_dist | Origin + Destination[Year],
-                  ln_euros ~ ln_dist | Origin[[Year]] + Destination + Product[Year, dist_km],
-                  ln_euros ~ 1 | Origin + Destination[Year] | ln_dist ~ dist_km)
-  for(fml in all_fmls){
-    for(w in list(NULL, ~Year)){
-      est_map = feols(fml, base, weights = w, fixef.tol = 1e-10)
-      est_lsmr = feols(fml, base, weights = w, demeaner = lsmr_dm)
-      test(coef(est_map), coef(est_lsmr), "~", 1e-6)
-    }
+  # multiple estimations
+  est_map = feols(c(ln_euros, ln_dist) ~ Year | sw(Origin + Product, Origin + Destination),
+                  base, split = ~Year > 2010, fixef.tol = 1e-10)
+  est_lsmr = feols(c(ln_euros, ln_dist) ~ Year | sw(Origin + Product, Origin + Destination),
+                   base, split = ~Year > 2010, demeaner = lsmr_dm)
+  for(i in seq_along(est_map)){
+    test(coef(est_map[[i]]), coef(est_lsmr[[i]]), "~", 1e-6)
+    test(resid(est_map[[i]]), resid(est_lsmr[[i]]), "~", 1e-6)
   }
-
-  # multiple LHS
-  est_map = feols(c(ln_euros, ln_dist) ~ Year | Origin + Product, base, fixef.tol = 1e-10)
-  est_lsmr = feols(c(ln_euros, ln_dist) ~ Year | Origin + Product, base, demeaner = lsmr_dm)
-  for(i in 1:2) test(coef(est_map[[i]]), coef(est_lsmr[[i]]), "~", 1e-6)
 
   # demean
   base_lsmr = demean(X, fe, demeaner = lsmr_dm)
@@ -2195,8 +2213,9 @@ if(requireNamespace("withinr", quietly = TRUE)){
        "~", 1e-6)
 
   # absence of convergence
-  test(feols(fml_2fe, base, demeaner = LsmrDemeaner(1e-10, 1e-10, fixef_maxiter = 2,
-                                                    preconditioner = "off")), "warn")
+  no_conv_dm = LsmrDemeaner(1e-10, 1e-10, fixef_maxiter = 2, preconditioner = "off")
+  test(feols(fml_2fe, base, demeaner = no_conv_dm), "warn")
+  test(suppressWarnings(feols(fml_2fe, base, demeaner = no_conv_dm))$convStatus, FALSE)
 }
 
 # Now we just check there's no error

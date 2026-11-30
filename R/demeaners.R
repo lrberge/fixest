@@ -24,9 +24,9 @@
 #' without varying slopes. With a single fixed-effect the solution has a closed
 #' form and the native backend is always used.
 #'
-#' The LSMR backend does not use the argument `nthreads`: its number of threads
-#' is given by the environment variable `WITHINR_NUM_THREADS` (default is 1),
-#' read at the first estimation of the session.
+#' The LSMR backend runs on `nthreads` threads. When `nthreads` is 1, which is
+#' always the case when fixest is built without OpenMP, the environment variable
+#' `WITHINR_NUM_THREADS` gives its number of threads (default is 1).
 #'
 #' @return
 #' A `fixest_demeaner` object, to be passed to the argument `demeaner` of
@@ -73,7 +73,7 @@ LsmrDemeaner = function(fixef_atol = 1e-6, fixef_btol = 1e-6,
 
   fixest_require_withinr()
 
-  check_arg(fixef_atol, fixef_btol, "numeric scalar GT{0}")
+  check_arg(fixef_atol, fixef_btol, "numeric scalar GT{(10000*.Machine$double.eps)}")
   check_arg(fixef_maxiter, "integer scalar GE{1}")
   check_arg(local_size, "NULL integer scalar GE{1}")
   check_arg(preconditioner, "character scalar | class(within_preconditioner_config, within_preconditioner)")
@@ -154,7 +154,8 @@ fixest_demean = function(y, X_raw, r_weights, iterMax, diffMax, r_nb_id_Q,
 
   # single fixed-effect: closed form, the native backend is exact
   if(inherits(demeaner, "fixest_demeaner_lsmr") && length(fe_id_list) > 1){
-    lsmr_demean(y, X_raw, r_weights, fe_id_list, slope_flag_Q, slope_vars_list, demeaner)
+    lsmr_demean(y, X_raw, r_weights, fe_id_list, slope_flag_Q, slope_vars_list,
+                nthreads, demeaner)
   } else {
     cpp_demean(y, X_raw, r_weights, iterMax, diffMax, r_nb_id_Q,
                fe_id_list, table_id_I, slope_flag_Q, slope_vars_list,
@@ -166,7 +167,8 @@ fixest_demean = function(y, X_raw, r_weights, iterMax, diffMax, r_nb_id_Q,
   }
 }
 
-lsmr_demean = function(y, X, weights, fe_id_list, slope_flag, slope_vars, demeaner){
+lsmr_demean = function(y, X, weights, fe_id_list, slope_flag, slope_vars, nthreads,
+                       demeaner){
   # Same conventions as cpp_demean:
   # - y: vector or list of vectors, X: matrix. Any of them is 0 when absent
   #   (and returned as a scalar 0 for y, a 1 x 1 matrix for X).
@@ -196,14 +198,13 @@ lsmr_demean = function(y, X, weights, fe_id_list, slope_flag, slope_vars, demean
     options = withinr::LsmrOptions(tol = demeaner$fixef_tol,
                                    maxiter = demeaner$fixef_maxiter,
                                    local_size = demeaner$local_size),
-    preconditioner = if(!identical(preconditioner, "auto")) preconditioner
+    preconditioner = if(!identical(preconditioner, "auto")) preconditioner,
+    threads = if(nthreads > 1) nthreads
   )
 
-  if(!all(res$converged)){
-    warning("LSMR demeaning: absence of convergence for ", sum(!res$converged),
-            " variable(s). You may increase `fixef_maxiter` in LsmrDemeaner().",
-            call. = FALSE)
-  }
+  # fixest detects the absence of convergence with iterations >= fixef.iter
+  iterations = as.integer(res$iterations)
+  iterations[!res$converged] = demeaner$fixef_maxiter
 
   demeaned = res$demeaned
   y_demean = 0
@@ -214,5 +215,5 @@ lsmr_demean = function(y, X, weights, fe_id_list, slope_flag, slope_vars, demean
   }
 
   list(X_demean = if(n_X > 0) demeaned[, seq_len(n_X), drop = FALSE] else matrix(0),
-       y_demean = y_demean, iterations = as.integer(res$iterations), means = 0)
+       y_demean = y_demean, iterations = iterations, means = 0)
 }
