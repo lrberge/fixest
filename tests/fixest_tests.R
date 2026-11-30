@@ -2182,13 +2182,15 @@ if(requireNamespace("withinr", quietly = TRUE)){
   test(LsmrDemeaner(preconditioner = 1), "err")
 
   # The two backends must give the same estimation
-  test_backends = function(fml, ..., demeaner = lsmr_dm){
-    est_map = feols(fml, base, ..., fixef.tol = 1e-10)
-    est_lsmr = feols(fml, base, ..., demeaner = demeaner)
+  test_backends = function(fml, ..., estfun = feols, demeaner = lsmr_dm){
+    est_map = estfun(fml, base, ..., fixef.tol = 1e-10)
+    est_lsmr = estfun(fml, base, ..., demeaner = demeaner)
     test(coef(est_map), coef(est_lsmr), "~", 1e-6)
     test(se(est_map, vcov = "iid"), se(est_lsmr, vcov = "iid"), "~", 1e-6)
     test(se(est_map, vcov = ~Origin), se(est_lsmr, vcov = ~Origin), "~", 1e-6)
-    test(resid(est_map), resid(est_lsmr), "~", 1e-6)
+    # residuals: relative to their scale (in GLMs they are in the unit of the response)
+    resid_scale = sd(resid(est_map))
+    test(resid(est_map) / resid_scale, resid(est_lsmr) / resid_scale, "~", 1e-6)
     test(est_map$sumFE, est_lsmr$sumFE, "~", 1e-6)
   }
 
@@ -2208,6 +2210,19 @@ if(requireNamespace("withinr", quietly = TRUE)){
     test_backends(fml)
     test_backends(fml, weights = ~Year)
   }
+
+  # GLM: the weights change at each iteration
+  for(fml in list(Euros ~ ln_dist | Origin + Destination + Product,
+                  Euros ~ ln_dist | Origin + Destination[Year])){
+    test_backends(fml, estfun = fepois)
+    test_backends(fml, estfun = fepois, weights = ~Year, offset = ~log(Year))
+    test_backends(fml, estfun = feglm, family = Gamma("log"))
+  }
+  test_backends((ln_euros > 13) ~ ln_dist | Origin + Destination, estfun = feglm, family = "logit")
+  test(coef(fepois(Euros ~ ln_dist | Origin + Destination, base, demeaner = "lsmr")),
+       coef(fepois(Euros ~ ln_dist | Origin + Destination, base)), "~", 1e-4)
+  test(fepois(Euros ~ ln_dist | Origin + Destination, base, demeaner = lsmr_dm, fixef.tol = 1e-8),
+       "err")
 
   # single fixed-effect: the native backend takes over
   test(coef(feols(ln_euros ~ ln_dist | Origin, base, demeaner = lsmr_dm)),

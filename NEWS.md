@@ -3,7 +3,7 @@
 
 ## New features
 
-- new argument `demeaner` in `feols`, `feols.fit`, `demean` and `setFixest_estimation`: it selects the algorithm partialling out the fixed-effects. `MapDemeaner()` is the native method of alternating projections; `LsmrDemeaner()` is the preconditioned LSMR solver of the optional package `withinr`, which also handles varying slopes. The strings `"map"` and `"lsmr"` are shortcuts.
+- new argument `demeaner` in `feols`, `feglm`, `fepois`, their `.fit` counterparts, `demean` and `setFixest_estimation`: it selects the algorithm partialling out the fixed-effects. `MapDemeaner()` is the native method of alternating projections; `LsmrDemeaner()` is the preconditioned LSMR solver of the optional package `withinr`, which also handles varying slopes. The strings `"map"` and `"lsmr"` are shortcuts.
 
 ## Bug fixes
 

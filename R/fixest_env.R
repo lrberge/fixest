@@ -82,7 +82,7 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
   feNmlm_args = c("NL.fml", "NL.start", "lower", "upper", "NL.start.init", 
                   "jacobian.method", "useHessian", "hessian.args")
   feglm_args = c("family", "weights", "glm.iter", "glm.tol", "etastart", "mustart", 
-                 "collin.tol", "fixef.algo")
+                 "collin.tol", "fixef.algo", "demeaner")
   feols_args = c("weights", "demeaned", "collin.tol", "fixef.algo", "demeaner")
   internal_args = c("debug")
 
@@ -293,7 +293,7 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
     }
   }
 
-  if(origin_type == "feols"){
+  if(origin_type %in% c("feols", "feglm")){
     explicit_demeaning_args = intersect(c("fixef.tol", "fixef.iter", "fixef.algo"), args)
     demeaner = fixest_resolve_demeaner(demeaner, explicit_demeaning_args)
     if(!is.null(demeaner)){

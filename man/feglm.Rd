@@ -32,6 +32,7 @@ feglm(
   fixef.tol = 1e-06,
   fixef.iter = 10000,
   fixef.algo = NULL,
+  demeaner = NULL,
   collin.tol = 1e-09,
   glm.iter = 25,
   glm.tol = 1e-08,
@@ -72,6 +73,7 @@ feglm.fit(
   fixef.tol = 1e-06,
   fixef.iter = 10000,
   fixef.algo = NULL,
+  demeaner = NULL,
   collin.tol = 1e-09,
   glm.iter = 25,
   glm.tol = 1e-08,
@@ -112,6 +114,7 @@ fepois(
   fixef.tol = 1e-06,
   fixef.iter = 10000,
   fixef.algo = NULL,
+  demeaner = NULL,
   collin.tol = 1e-09,
   glm.iter = 25,
   glm.tol = 1e-08,
@@ -310,6 +313,12 @@ Only play with it if the convergence is slow, i.e. look at the slot \verb{$itera
 over 50, it may be worth playing around with it. Please read the documentation of the
 function \code{\link{demeaning_algo}}. Be aware that there is no clear guidance on how to change the
 settings, it's more a matter of try-and-see.}
+
+\item{demeaner}{\code{NULL} (default), a demeaning backend created by \code{\link{MapDemeaner}} or
+\code{\link{LsmrDemeaner}}, or one of the character strings \code{"map"} or \code{"lsmr"}. With \code{NULL} or \code{"map"},
+the native backend is used with the arguments \code{fixef.tol}, \code{fixef.iter} and \code{fixef.algo}.
+The string \code{"lsmr"} is a shortcut for \code{LsmrDemeaner()}. When a backend object is given,
+the three previous arguments must be set in that object instead.}
 
 \item{collin.tol}{Numeric scalar, default is \code{1e-9}. Threshold deciding when variables should
 be considered collinear and subsequently removed from the estimation. Higher values means more

@@ -43,11 +43,12 @@ reorthogonalization window of LSMR.}
 }
 \value{
 A \code{fixest_demeaner} object, to be passed to the argument \code{demeaner} of
-\code{\link{feols}} or \code{\link{demean}}.
+\code{\link{feols}}, \code{\link{feglm}}, \code{\link{fepois}} or \code{\link{demean}}.
 }
 \description{
 Objects selecting the algorithm that partials out the fixed-effects (and
-the variables with varying slopes) in \code{\link{feols}} and \code{\link{demean}}.
+the variables with varying slopes) in \code{\link{feols}}, \code{\link{feglm}}, \code{\link{fepois}} and
+\code{\link{demean}}.
 \code{MapDemeaner()} is fixest's native method of alternating projections.
 \code{LsmrDemeaner()} is the preconditioned LSMR solver of the optional package
 \code{withinr}.

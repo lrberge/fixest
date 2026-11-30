@@ -1,7 +1,8 @@
 #' Demeaning backends
 #'
 #' Objects selecting the algorithm that partials out the fixed-effects (and
-#' the variables with varying slopes) in [`feols`] and [`demean`].
+#' the variables with varying slopes) in [`feols`], [`feglm`], [`fepois`] and
+#' [`demean`].
 #' `MapDemeaner()` is fixest's native method of alternating projections.
 #' `LsmrDemeaner()` is the preconditioned LSMR solver of the optional package
 #' `withinr`.
@@ -30,7 +31,7 @@
 #'
 #' @return
 #' A `fixest_demeaner` object, to be passed to the argument `demeaner` of
-#' [`feols`] or [`demean`].
+#' [`feols`], [`feglm`], [`fepois`] or [`demean`].
 #'
 #' @examples
 #'
@@ -154,8 +155,8 @@ fixest_demean = function(y, X_raw, r_weights, iterMax, diffMax, r_nb_id_Q,
 
   # single fixed-effect: closed form, the native backend is exact
   if(inherits(demeaner, "fixest_demeaner_lsmr") && length(fe_id_list) > 1){
-    lsmr_demean(y, X_raw, r_weights, fe_id_list, slope_flag_Q, slope_vars_list,
-                nthreads, demeaner)
+    lsmr_demean(y, X_raw, r_weights, iterMax, diffMax, fe_id_list, slope_flag_Q,
+                slope_vars_list, nthreads, demeaner)
   } else {
     cpp_demean(y, X_raw, r_weights, iterMax, diffMax, r_nb_id_Q,
                fe_id_list, table_id_I, slope_flag_Q, slope_vars_list,
@@ -167,8 +168,8 @@ fixest_demean = function(y, X_raw, r_weights, iterMax, diffMax, r_nb_id_Q,
   }
 }
 
-lsmr_demean = function(y, X, weights, fe_id_list, slope_flag, slope_vars, nthreads,
-                       demeaner){
+lsmr_demean = function(y, X, weights, iterMax, diffMax, fe_id_list, slope_flag,
+                       slope_vars, nthreads, demeaner){
   # Same conventions as cpp_demean:
   # - y: vector or list of vectors, X: matrix. Any of them is 0 when absent
   #   (and returned as a scalar 0 for y, a 1 x 1 matrix for X).
@@ -195,8 +196,7 @@ lsmr_demean = function(y, X, weights, fe_id_list, slope_flag, slope_vars, nthrea
   res = withinr::within_solve_batch(
     design, cbind(if(n_X > 0) X, if(n_y > 0) y),
     weights = if(length(weights) > 1) weights,
-    options = withinr::LsmrOptions(tol = demeaner$fixef_tol,
-                                   maxiter = demeaner$fixef_maxiter,
+    options = withinr::LsmrOptions(tol = diffMax, maxiter = iterMax,
                                    local_size = demeaner$local_size),
     preconditioner = if(!identical(preconditioner, "auto")) preconditioner,
     threads = if(nthreads > 1) nthreads
@@ -204,7 +204,7 @@ lsmr_demean = function(y, X, weights, fe_id_list, slope_flag, slope_vars, nthrea
 
   # fixest detects the absence of convergence with iterations >= fixef.iter
   iterations = as.integer(res$iterations)
-  iterations[!res$converged] = demeaner$fixef_maxiter
+  iterations[!res$converged] = iterMax
 
   demeaned = res$demeaned
   y_demean = 0
