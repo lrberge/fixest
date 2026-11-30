@@ -107,6 +107,7 @@ reference:
         - demean
         - demeaning_algo
         - MapDemeaner
+        - LsmrDemeaner
         - to_integer
         - bin
         - ref
