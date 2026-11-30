@@ -75,8 +75,7 @@ export(esttex, esttable)
 
 # Base methods
 S3method(print, fixest)
-S3method(print, fixest_demeaner_map)
-S3method(print, fixest_demeaner_lsmr)
+S3method(print, fixest_demeaner)
 S3method(print, fixest_fitstat)
 S3method(print, vec_n_unik)
 S3method(print, list_n_unik)

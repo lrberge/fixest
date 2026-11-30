@@ -88,9 +88,11 @@ over 50, it may be worth playing around with it. Please read the documentation o
 function \code{\link{demeaning_algo}}. Be aware that there is no clear guidance on how to change the
 settings, it's more a matter of try-and-see.}
 
-\item{demeaner}{\code{NULL} (default) or a demeaning backend object created by
-\code{\link{MapDemeaner}} or \code{\link{LsmrDemeaner}}. If \code{NULL}, the native MAP backend is
-used with \code{tol}, \code{iter}, and \code{fixef.algo}.}
+\item{demeaner}{\code{NULL} (default), a demeaning backend created by \code{\link{MapDemeaner}} or
+\code{\link{LsmrDemeaner}}, or one of the character strings \code{"map"} or \code{"lsmr"}. With \code{NULL} or \code{"map"},
+the native backend is used with the arguments \code{tol}, \code{iter} and \code{fixef.algo}.
+The string \code{"lsmr"} is a shortcut for \code{LsmrDemeaner()}. When a backend object is given,
+the three previous arguments must be set in that object instead.}
 
 \item{na.rm}{Logical, default is \code{TRUE}. If \code{TRUE} and the input data contains any NA value,
 then any observation with NA will be discarded leading to an output with less observations than

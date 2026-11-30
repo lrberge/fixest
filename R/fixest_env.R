@@ -295,11 +295,12 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
 
   if(origin_type == "feols"){
     explicit_demeaning_args = intersect(c("fixef.tol", "fixef.iter", "fixef.algo"), args)
-    demeaner = fixest_resolve_demeaner(demeaner, fixef.tol, fixef.iter, fixef.algo,
-                                       explicit_demeaning_args)
-    fixef.tol = fixest_demeaner_tol(demeaner)
-    fixef.iter = fixest_demeaner_iter(demeaner)
-    fixef.algo = fixest_demeaner_algo(demeaner)
+    demeaner = fixest_resolve_demeaner(demeaner, explicit_demeaning_args)
+    if(!is.null(demeaner)){
+      fixef.tol = demeaner$fixef_tol
+      fixef.iter = demeaner$fixef_maxiter
+      fixef.algo = demeaner$fixef.algo
+    }
   } else {
     demeaner = NULL
   }

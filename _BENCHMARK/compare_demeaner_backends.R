@@ -103,9 +103,8 @@ run_pair = function(label, fml, data, weights = NULL){
 main = function(){
   cfg = parse_args(commandArgs(trailingOnly = TRUE))
 
-  if(!requireNamespace("withinr", quietly = TRUE) ||
-     !exists("LsmrOptions", envir = asNamespace("withinr"), inherits = FALSE)){
-    stop("A current 'withinr' with LsmrOptions() is required. Install it first.")
+  if(!requireNamespace("withinr", quietly = TRUE)){
+    stop("The package 'withinr' is required. Install it first.")
   }
 
   load_fixest()

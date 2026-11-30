@@ -2135,36 +2135,68 @@ test(coef(a)[-1], coef(b), "~", 1e-12)
 test(base_new$ln_euros, b$y_demeaned)
 test(base_new$ln_dist, b$X_demeaned)
 
-map_dm = MapDemeaner(fixef_tol = 1e-7, fixef_maxiter = 2000)
-lsmr_dm = LsmrDemeaner(fixef_atol = 1e-7, fixef_btol = 1e-7,
-                       fixef_maxiter = 2000, preconditioner = "diagonal",
-                       local_size = 2)
+#
+# demeaner backends
+#
 
-test(inherits(map_dm, "fixest_demeaner_map"), TRUE)
-test(inherits(lsmr_dm, "fixest_demeaner_lsmr"), TRUE)
-test(LsmrDemeaner(preconditioner = 1), "err")
-test(feols(ln_euros ~ ln_dist | Origin + Destination, base,
-           demeaner = map_dm, fixef.tol = 1e-8), "err")
+fml_2fe = ln_euros ~ ln_dist | Origin + Destination
 
-one_fe_map = feols(ln_euros ~ ln_dist | Origin, base, demeaner = map_dm)
-one_fe_lsmr = feols(ln_euros ~ ln_dist | Origin, base, demeaner = lsmr_dm)
-test(coef(one_fe_map), coef(one_fe_lsmr), "~", 1e-12)
+b_map = feols(fml_2fe, base, demeaner = MapDemeaner(fixef_tol = 1e-8))
+test(coef(b), coef(b_map), "~", 1e-6)
+test(coef(feols(fml_2fe, base, demeaner = "MAP", fixef.tol = 1e-8)), coef(b_map))
 
-if(fixest:::fixest_withinr_supports_lsmr_options()){
-  b_lsmr = feols(ln_euros ~ ln_dist | Origin + Destination, base,
-                 demeaner = LsmrDemeaner(fixef_atol = 1e-8, fixef_btol = 1e-8,
-                                         preconditioner = "off"))
-  test(coef(b), coef(b_lsmr), "~", 1e-6)
+test(feols(fml_2fe, base, demeaner = MapDemeaner(), fixef.tol = 1e-8), "err")
+test(feols(fml_2fe, base, demeaner = "mystery"), "err")
+test(feols(fml_2fe, base, demeaner = 1), "err")
+test(demean(X, fe, demeaner = MapDemeaner(), tol = 1e-8), "err")
 
-  base_lsmr = demean(X, fe,
-                     demeaner = LsmrDemeaner(fixef_atol = 1e-8, fixef_btol = 1e-8))
+if(requireNamespace("withinr", quietly = TRUE)){
+
+  lsmr_dm = LsmrDemeaner(fixef_atol = 1e-10, fixef_btol = 1e-10)
+  test(LsmrDemeaner(preconditioner = "mystery"), "err")
+  test(LsmrDemeaner(preconditioner = 1), "err")
+
+  # all preconditioners
+  for(precond in c("auto", "adaptive", "additive", "diagonal", "off")){
+    b_lsmr = feols(fml_2fe, base,
+                   demeaner = LsmrDemeaner(1e-10, 1e-10, preconditioner = precond))
+    test(coef(b), coef(b_lsmr), "~", 1e-6)
+  }
+  test(coef(b), coef(feols(fml_2fe, base, demeaner = "lsmr")), "~", 1e-6)
+
+  # single fixed-effect: the native backend takes over
+  test(coef(feols(ln_euros ~ ln_dist | Origin, base, demeaner = lsmr_dm)),
+       coef(feols(ln_euros ~ ln_dist | Origin, base)))
+
+  # varying slopes (with and without the fixed-effect), weights, IV
+  all_fmls = list(ln_euros ~ ln_dist | Origin + Destination[Year],
+                  ln_euros ~ ln_dist | Origin[[Year]] + Destination + Product[Year, dist_km],
+                  ln_euros ~ 1 | Origin + Destination[Year] | ln_dist ~ dist_km)
+  for(fml in all_fmls){
+    for(w in list(NULL, ~Year)){
+      est_map = feols(fml, base, weights = w, fixef.tol = 1e-10)
+      est_lsmr = feols(fml, base, weights = w, demeaner = lsmr_dm)
+      test(coef(est_map), coef(est_lsmr), "~", 1e-6)
+    }
+  }
+
+  # multiple LHS
+  est_map = feols(c(ln_euros, ln_dist) ~ Year | Origin + Product, base, fixef.tol = 1e-10)
+  est_lsmr = feols(c(ln_euros, ln_dist) ~ Year | Origin + Product, base, demeaner = lsmr_dm)
+  for(i in 1:2) test(coef(est_map[[i]]), coef(est_lsmr[[i]]), "~", 1e-6)
+
+  # demean
+  base_lsmr = demean(X, fe, demeaner = lsmr_dm)
   test(base_new$ln_euros, base_lsmr$ln_euros, "~", 1e-6)
   test(base_new$ln_dist, base_lsmr$ln_dist, "~", 1e-6)
 
-  test(feols(ln_euros ~ ln_dist | Origin + Destination[ln_dist], base,
-             demeaner = LsmrDemeaner()), "err")
-  test(feols(ln_euros ~ ln_dist | Origin + Destination, base,
-             demeaner = LsmrDemeaner(preconditioner = "mystery")), "warn")
+  test(demean(base$ln_euros, fe, slope.vars = base$Year, slope.flag = c(0, 1), tol = 1e-10),
+       demean(base$ln_euros, fe, slope.vars = base$Year, slope.flag = c(0, 1), demeaner = lsmr_dm),
+       "~", 1e-6)
+
+  # absence of convergence
+  test(feols(fml_2fe, base, demeaner = LsmrDemeaner(1e-10, 1e-10, fixef_maxiter = 2,
+                                                    preconditioner = "off")), "warn")
 }
 
 # Now we just check there's no error

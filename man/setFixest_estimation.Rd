@@ -117,9 +117,11 @@ code to avoid memory issues.}
 
 \item{glm.tol}{Tolerance level for the glm algorithm. Default is \code{1e-8}.}
 
-\item{demeaner}{\code{NULL} (default) or a demeaning backend object created by
-\code{\link{MapDemeaner}} or \code{\link{LsmrDemeaner}}. If \code{NULL}, the native MAP backend is
-used with \code{fixef.tol} and \code{fixef.iter}.}
+\item{demeaner}{\code{NULL} (default), a demeaning backend created by \code{\link{MapDemeaner}} or
+\code{\link{LsmrDemeaner}}, or one of the character strings \code{"map"} or \code{"lsmr"}. With \code{NULL} or \code{"map"},
+the native backend is used with the arguments \code{fixef.tol}, \code{fixef.iter} and \code{fixef.algo}.
+The string \code{"lsmr"} is a shortcut for \code{LsmrDemeaner()}. When a backend object is given,
+the three previous arguments must be set in that object instead.}
 
 \item{data.save}{Logical scalar, default is \code{FALSE}. If \code{TRUE}, the data used for
 the estimation is saved within the returned object. Hence later calls to predict(),

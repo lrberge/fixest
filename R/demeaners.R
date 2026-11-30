@@ -1,22 +1,49 @@
-#' Demeaning backend constructors
+#' Demeaning backends
 #'
-#' `MapDemeaner()` selects fixest's native method of alternating projections.
-#' `LsmrDemeaner()` selects the optional `withinr` LSMR backend.
+#' Objects selecting the algorithm that partials out the fixed-effects (and
+#' the variables with varying slopes) in [`feols`] and [`demean`].
+#' `MapDemeaner()` is fixest's native method of alternating projections.
+#' `LsmrDemeaner()` is the preconditioned LSMR solver of the optional package
+#' `withinr`.
 #'
-#' @param fixef_tol Convergence tolerance for the MAP backend.
-#' @param fixef_maxiter Maximum number of fixed-effect iterations.
+#' @param fixef_tol Convergence tolerance of the MAP backend.
+#' @param fixef_maxiter Maximum number of iterations.
 #' @param extraProj,iter_warmup,iter_projAfterAcc,iter_grandAcc Arguments passed
-#'   to [demeaning_algo()] for the MAP backend.
-#' @param fixef_atol,fixef_btol Absolute tolerances for the LSMR backend. The
-#'   current `withinr` API accepts one tolerance, so fixest passes the larger
-#'   of the two values.
-#' @param preconditioner LSMR preconditioner selection. Character values
-#'   `"auto"`, `"additive"`, `"off"`, and `"diagonal"` are supported. Built
-#'   `withinr` preconditioners and `withinr::AdditiveSchwarz()` configurations
-#'   are passed through to `withinr`.
-#' @param local_size Optional local reorthogonalization window size, or `NULL`.
+#' to [`demeaning_algo`].
+#' @param fixef_atol,fixef_btol Tolerances of the LSMR backend. `withinr` takes
+#' a single tolerance: the larger of the two is used.
+#' @param preconditioner Preconditioner of the LSMR backend: `"auto"` (the
+#' `withinr` default), `"adaptive"`, `"additive"`, `"diagonal"` or `"off"`.
+#' Can also be a `withinr::PreconditionerConfig` object, or a built
+#' `withinr::Preconditioner()` to reuse.
+#' @param local_size `NULL` (default) or the size of the local
+#' reorthogonalization window of LSMR.
 #'
-#' @return A `fixest_demeaner` object accepted by `feols()` and `demean()`.
+#' @details
+#' The LSMR backend is used when there are two or more fixed-effects, with or
+#' without varying slopes. With a single fixed-effect the solution has a closed
+#' form and the native backend is always used.
+#'
+#' The LSMR backend does not use the argument `nthreads`: its number of threads
+#' is given by the environment variable `WITHINR_NUM_THREADS` (default is 1),
+#' read at the first estimation of the session.
+#'
+#' @return
+#' A `fixest_demeaner` object, to be passed to the argument `demeaner` of
+#' [`feols`] or [`demean`].
+#'
+#' @examples
+#'
+#' base = setNames(iris, c("y", "x1", "x2", "x3", "species"))
+#' base$fe = rep(1:5, 30)
+#'
+#' feols(y ~ x1 | species + fe, base, demeaner = MapDemeaner(fixef_tol = 1e-8))
+#'
+#' if(requireNamespace("withinr", quietly = TRUE)){
+#'   feols(y ~ x1 | species[x2] + fe, base, demeaner = LsmrDemeaner())
+#'   # "lsmr" is a shortcut for LsmrDemeaner()
+#'   feols(y ~ x1 | species[x2] + fe, base, demeaner = "lsmr")
+#' }
 #'
 #' @export
 MapDemeaner = function(fixef_tol = 1e-6, fixef_maxiter = 10000,
@@ -30,13 +57,8 @@ MapDemeaner = function(fixef_tol = 1e-6, fixef_maxiter = 10000,
   res = list(
     fixef_tol = fixef_tol,
     fixef_maxiter = as.integer(fixef_maxiter),
-    fixef.algo = demeaning_algo(
-      extraProj = extraProj,
-      iter_warmup = iter_warmup,
-      iter_projAfterAcc = iter_projAfterAcc,
-      iter_grandAcc = iter_grandAcc,
-      internal = TRUE
-    )
+    fixef.algo = demeaning_algo(extraProj, iter_warmup, iter_projAfterAcc,
+                                iter_grandAcc, internal = TRUE)
   )
 
   class(res) = c("fixest_demeaner_map", "fixest_demeaner")
@@ -49,20 +71,24 @@ LsmrDemeaner = function(fixef_atol = 1e-6, fixef_btol = 1e-6,
                         fixef_maxiter = 10000, preconditioner = "auto",
                         local_size = NULL){
 
+  fixest_require_withinr()
+
   check_arg(fixef_atol, fixef_btol, "numeric scalar GT{0}")
   check_arg(fixef_maxiter, "integer scalar GE{1}")
-
-  if(!is.null(local_size)){
-    check_arg(local_size, "integer scalar GE{1}")
-    local_size = as.integer(local_size)
+  check_arg(local_size, "NULL integer scalar GE{1}")
+  check_arg(preconditioner, "character scalar | class(within_preconditioner_config, within_preconditioner)")
+  if(is.character(preconditioner)){
+    check_set_arg(preconditioner, "match(auto, adaptive, additive, diagonal, off)")
   }
 
-  preconditioner = fixest_check_lsmr_preconditioner(preconditioner)
-
+  # fixef_tol and fixef.algo: used when the native backend takes over
+  # (single fixed-effect)
   res = list(
     fixef_atol = fixef_atol,
     fixef_btol = fixef_btol,
+    fixef_tol = max(fixef_atol, fixef_btol),
     fixef_maxiter = as.integer(fixef_maxiter),
+    fixef.algo = demeaning_algo(internal = TRUE),
     preconditioner = preconditioner,
     local_size = local_size
   )
@@ -71,143 +97,122 @@ LsmrDemeaner = function(fixef_atol = 1e-6, fixef_btol = 1e-6,
   res
 }
 
-fixest_check_lsmr_preconditioner = function(preconditioner){
-
-  if(is.null(preconditioner)){
-    return(NULL)
+fixest_require_withinr = function(){
+  # NOTA: the name of this function makes it a regular fixest error in feols
+  if(!requireNamespace("withinr", quietly = TRUE)){
+    stop("The LSMR demeaner requires the package 'withinr'. You can install it with: ",
+         "install.packages('withinr', repos = c('https://py-econometrics.r-universe.dev', ",
+         "'https://cloud.r-project.org'))")
   }
-
-  if(is.character(preconditioner) && length(preconditioner) == 1L && !is.na(preconditioner)){
-    return(preconditioner)
-  }
-
-  if(inherits(preconditioner, "within_preconditioner") ||
-     inherits(preconditioner, "within_additive_schwarz")){
-    return(preconditioner)
-  }
-
-  stop("Argument `preconditioner` must be a character scalar, NULL, ",
-       "a withinr preconditioner, or a withinr AdditiveSchwarz configuration.")
 }
 
-fixest_check_demeaner = function(demeaner){
-
-  if(is.null(demeaner)){
-    return(invisible(NULL))
-  }
-
-  if(!inherits(demeaner, "fixest_demeaner")){
-    stop("Argument `demeaner` must be NULL or created by MapDemeaner() ",
-         "or LsmrDemeaner().")
-  }
-
-  invisible(NULL)
-}
-
-fixest_resolve_demeaner = function(demeaner, fixef.tol, fixef.iter, fixef.algo,
-                                   explicit_demeaning_args = character()){
-
-  if(!is.null(demeaner) && length(explicit_demeaning_args) > 0){
-    pblm = paste0("`", explicit_demeaning_args, "`", collapse = ", ")
-    stop("When `demeaner` is provided, do not also provide ",
-         pblm, ". ",
-         "Put these controls inside MapDemeaner() or LsmrDemeaner().")
-  }
-
-  if(is.null(fixef.algo)){
-    fixef.algo = demeaning_algo(internal = TRUE)
-  }
-
-  if(is.null(demeaner)){
-    demeaner = MapDemeaner(
-      fixef_tol = fixef.tol,
-      fixef_maxiter = fixef.iter,
-      extraProj = fixef.algo$extraProj,
-      iter_warmup = fixef.algo$iter_warmup,
-      iter_projAfterAcc = fixef.algo$iter_projAfterAcc,
-      iter_grandAcc = fixef.algo$iter_grandAcc
-    )
+#' @export
+print.fixest_demeaner = function(x, ...){
+  if(inherits(x, "fixest_demeaner_lsmr")){
+    backend = "LSMR"
+    args = c("fixef_atol", "fixef_btol", "fixef_maxiter", "preconditioner", "local_size")
   } else {
-    fixest_check_demeaner(demeaner)
+    backend = "MAP"
+    args = c("fixef_tol", "fixef_maxiter")
+  }
+
+  cat("<fixest_demeaner: ", backend, ">\n", sep = "")
+  for(arg in args){
+    value = x[[arg]]
+    cat("  ", arg, ": ", if(is.atomic(value)) format(value) else class(value)[1], "\n", sep = "")
+  }
+
+  invisible(x)
+}
+
+fixest_resolve_demeaner = function(demeaner, explicit_args = NULL){
+  # demeaner: the argument `demeaner` of feols/demean
+  # explicit_args: the native demeaning arguments explicitly given by the user
+  # => returns NULL (native backend with the regular arguments) or a
+  #    fixest_demeaner object, whose values replace the regular arguments
+
+  check_arg(demeaner, "NULL character scalar | class(fixest_demeaner)", .up = 1)
+
+  if(is.character(demeaner)){
+    check_set_arg(demeaner, "match(map, lsmr)", .up = 1)
+    demeaner = if(demeaner == "lsmr") LsmrDemeaner() else NULL
+  }
+
+  if(!is.null(demeaner) && length(explicit_args) > 0){
+    stop("The argument `demeaner` cannot be combined with ",
+         paste0("`", explicit_args, "`", collapse = ", "),
+         ": please set the values in MapDemeaner() or LsmrDemeaner() instead.")
   }
 
   demeaner
 }
 
-fixest_demeaner_tol = function(demeaner){
+fixest_demean = function(y, X_raw, r_weights, iterMax, diffMax, r_nb_id_Q,
+                         fe_id_list, table_id_I, slope_flag_Q, slope_vars_list,
+                         r_init, nthreads, fixef.algo, demeaner = NULL){
+  # Same arguments and same return value as cpp_demean
 
-  if(inherits(demeaner, "fixest_demeaner_lsmr")){
-    return(max(demeaner$fixef_atol, demeaner$fixef_btol))
+  # single fixed-effect: closed form, the native backend is exact
+  if(inherits(demeaner, "fixest_demeaner_lsmr") && length(fe_id_list) > 1){
+    lsmr_demean(y, X_raw, r_weights, fe_id_list, slope_flag_Q, slope_vars_list, demeaner)
+  } else {
+    cpp_demean(y, X_raw, r_weights, iterMax, diffMax, r_nb_id_Q,
+               fe_id_list, table_id_I, slope_flag_Q, slope_vars_list,
+               r_init, nthreads,
+               algo_extraProj = fixef.algo$extraProj,
+               algo_iter_warmup = fixef.algo$iter_warmup,
+               algo_iter_projAfterAcc = fixef.algo$iter_projAfterAcc,
+               algo_iter_grandAcc = fixef.algo$iter_grandAcc)
   }
-
-  demeaner$fixef_tol
 }
 
-fixest_demeaner_iter = function(demeaner){
-  demeaner$fixef_maxiter
-}
+lsmr_demean = function(y, X, weights, fe_id_list, slope_flag, slope_vars, demeaner){
+  # Same conventions as cpp_demean:
+  # - y: vector or list of vectors, X: matrix. Any of them is 0 when absent
+  #   (and returned as a scalar 0 for y, a 1 x 1 matrix for X).
+  # - slope_flag[q]: number of varying slopes of the q-th fixed-effect,
+  #   negative when the fixed-effect itself is excluded
+  # - slope_vars: all the variables with varying slopes, in the order of the
+  #   fixed-effects (a list, or a vector/matrix when coming from demean)
 
-fixest_demeaner_algo = function(demeaner){
+  if(!is.list(slope_vars)) slope_vars = as.data.frame(slope_vars)
 
-  if(inherits(demeaner, "fixest_demeaner_map")){
-    return(demeaner$fixef.algo)
-  }
+  is_y_list = is.list(y)
+  if(is_y_list) y = do.call(cbind, y)
+  n_X = if(length(X) > 1) NCOL(X) else 0
+  n_y = if(length(y) > 1) NCOL(y) else 0
 
-  demeaning_algo(internal = TRUE)
-}
-
-fixest_lsmr_preconditioner_arg = function(demeaner){
+  n_slopes = abs(slope_flag)
+  slope_start = cumsum(n_slopes) - n_slopes
+  design = lapply(seq_along(fe_id_list), function(q){
+    withinr::Effect(fe_id_list[[q]], intercept = slope_flag[q] >= 0,
+                    slopes = slope_vars[slope_start[q] + seq_len(n_slopes[q])])
+  })
 
   preconditioner = demeaner$preconditioner
+  res = withinr::within_solve_batch(
+    design, cbind(if(n_X > 0) X, if(n_y > 0) y),
+    weights = if(length(weights) > 1) weights,
+    options = withinr::LsmrOptions(tol = demeaner$fixef_tol,
+                                   maxiter = demeaner$fixef_maxiter,
+                                   local_size = demeaner$local_size),
+    preconditioner = if(!identical(preconditioner, "auto")) preconditioner
+  )
 
-  if(is.character(preconditioner)){
-    preconditioner_lower = tolower(preconditioner)
-
-    if(preconditioner_lower == "auto"){
-      return("additive")
-    }
-
-    if(preconditioner_lower %in% c("additive", "off", "diagonal")){
-      return(preconditioner_lower)
-    }
-
-    warning("Unsupported LSMR preconditioner \"", preconditioner,
-            "\"; using the withinr default.", call. = FALSE)
-    return(NULL)
+  if(!all(res$converged)){
+    warning("LSMR demeaning: absence of convergence for ", sum(!res$converged),
+            " variable(s). You may increase `fixef_maxiter` in LsmrDemeaner().",
+            call. = FALSE)
   }
 
-  preconditioner
-}
-
-fixest_withinr_supports_lsmr_options = function(){
-  requireNamespace("withinr", quietly = TRUE) &&
-    exists("LsmrOptions", envir = asNamespace("withinr"), inherits = FALSE)
-}
-
-#' @export
-print.fixest_demeaner_map = function(x, ...){
-  cat("<fixest_demeaner: MAP>\n")
-  cat("  fixef_tol: ", x$fixef_tol, "\n", sep = "")
-  cat("  fixef_maxiter: ", x$fixef_maxiter, "\n", sep = "")
-  invisible(x)
-}
-
-#' @export
-print.fixest_demeaner_lsmr = function(x, ...){
-  preconditioner = x$preconditioner
-  if(is.character(preconditioner)){
-    preconditioner = paste0('"', preconditioner, '"')
-  } else if(is.null(preconditioner)){
-    preconditioner = "NULL"
-  } else {
-    preconditioner = class(preconditioner)[1]
+  demeaned = res$demeaned
+  y_demean = 0
+  if(is_y_list){
+    y_demean = lapply(n_X + seq_len(n_y), function(i) demeaned[, i])
+  } else if(n_y > 0){
+    y_demean = demeaned[, n_X + 1]
   }
 
-  cat("<fixest_demeaner: LSMR>\n")
-  cat("  fixef_atol: ", x$fixef_atol, "\n", sep = "")
-  cat("  fixef_btol: ", x$fixef_btol, "\n", sep = "")
-  cat("  fixef_maxiter: ", x$fixef_maxiter, "\n", sep = "")
-  cat("  preconditioner: ", preconditioner, "\n", sep = "")
-  cat("  local_size: ", if(is.null(x$local_size)) "NULL" else x$local_size, "\n", sep = "")
-  invisible(x)
+  list(X_demean = if(n_X > 0) demeaned[, seq_len(n_X), drop = FALSE] else matrix(0),
+       y_demean = y_demean, iterations = as.integer(res$iterations), means = 0)
 }

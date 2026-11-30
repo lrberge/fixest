@@ -55,9 +55,11 @@
 #' over 50, it may be worth playing around with it. Please read the documentation of the 
 #' function [`demeaning_algo`]. Be aware that there is no clear guidance on how to change the 
 #' settings, it's more a matter of try-and-see.
-#' @param demeaner `NULL` (default) or a demeaning backend object created by
-#' [`MapDemeaner`] or [`LsmrDemeaner`]. If `NULL`, the native MAP backend is
-#' used with `fixef.tol`, `fixef.iter`, and `fixef.algo`.
+#' @param demeaner `NULL` (default), a demeaning backend created by [`MapDemeaner`] or 
+#' [`LsmrDemeaner`], or one of the character strings `"map"` or `"lsmr"`. With `NULL` or `"map"`, 
+#' the native backend is used with the arguments `fixef.tol`, `fixef.iter` and `fixef.algo`. 
+#' The string `"lsmr"` is a shortcut for `LsmrDemeaner()`. When a backend object is given, 
+#' the three previous arguments must be set in that object instead.
 #'
 #' @details
 #' The method used to demean each variable along the fixed-effects is based on Berge (2018), since 
