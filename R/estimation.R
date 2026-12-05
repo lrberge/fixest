@@ -1075,30 +1075,24 @@ feols = function(fml, data, vcov, weights, offset, subset, split, fsplit, split.
 
           if(mem.clean) gc()
           
-          vars_demean = cpp_demean(my_lhs, X_all, weights, iterMax = fixef.iter,
+          vars_demean = fixest_demean(my_lhs, X_all, weights, iterMax = fixef.iter,
                                    diffMax = fixef.tol, r_nb_id_Q = fixef_sizes,
                                    fe_id_list = fixef_id_list, table_id_I = fixef_table_vector,
                                    slope_flag_Q = slope_flag, slope_vars_list = slope_vars,
                                    r_init = init, nthreads = nthreads, 
-                                   algo_extraProj = fixef.algo$extraProj, 
-                                   algo_iter_warmup = fixef.algo$iter_warmup, 
-                                   algo_iter_projAfterAcc = fixef.algo$iter_projAfterAcc, 
-                                   algo_iter_grandAcc = fixef.algo$iter_grandAcc)
+                                   fixef.algo = fixef.algo)
 
           X_demean = vars_demean$X_demean
           y_demean = vars_demean$y_demean
 
           if(do_iv){
             
-            iv_vars_demean = cpp_demean(iv_lhs, iv.mat, weights, iterMax = fixef.iter,
+            iv_vars_demean = fixest_demean(iv_lhs, iv.mat, weights, iterMax = fixef.iter,
                                         diffMax = fixef.tol, r_nb_id_Q = fixef_sizes,
                                         fe_id_list = fixef_id_list, table_id_I = fixef_table_vector,
                                         slope_flag_Q = slope_flag, slope_vars_list = slope_vars,
                                         r_init = init, nthreads = nthreads,
-                                        algo_extraProj = fixef.algo$extraProj, 
-                                        algo_iter_warmup = fixef.algo$iter_warmup, 
-                                        algo_iter_projAfterAcc = fixef.algo$iter_projAfterAcc, 
-                                        algo_iter_grandAcc = fixef.algo$iter_grandAcc)
+                                        fixef.algo = fixef.algo)
 
             iv.mat_demean = iv_vars_demean$X_demean
             iv_lhs_demean = iv_vars_demean$y_demean
@@ -1293,25 +1287,19 @@ feols = function(fml, data, vcov, weights, offset, subset, split, fsplit, split.
         slope_flag = get("slope_flag", env)
         slope_vars = get("slope_variables", env)
 
-        vars_demean = cpp_demean(y, X, weights, iterMax = fixef.iter,
+        vars_demean = fixest_demean(y, X, weights, iterMax = fixef.iter,
                                  diffMax = fixef.tol, r_nb_id_Q = fixef_sizes,
                                  fe_id_list = fixef_id_list, table_id_I = fixef_table_vector,
                                  slope_flag_Q = slope_flag, slope_vars_list = slope_vars,
                                  r_init = init, nthreads = nthreads,
-                                 algo_extraProj = fixef.algo$extraProj, 
-                                 algo_iter_warmup = fixef.algo$iter_warmup, 
-                                 algo_iter_projAfterAcc = fixef.algo$iter_projAfterAcc, 
-                                 algo_iter_grandAcc = fixef.algo$iter_grandAcc)
+                                 fixef.algo = fixef.algo)
 
-        iv_vars_demean = cpp_demean(iv_lhs, iv.mat, weights, iterMax = fixef.iter,
+        iv_vars_demean = fixest_demean(iv_lhs, iv.mat, weights, iterMax = fixef.iter,
                                     diffMax = fixef.tol, r_nb_id_Q = fixef_sizes,
                                     fe_id_list = fixef_id_list, table_id_I = fixef_table_vector,
                                     slope_flag_Q = slope_flag, slope_vars_list = slope_vars,
                                     r_init = init, nthreads = nthreads,
-                                    algo_extraProj = fixef.algo$extraProj, 
-                                    algo_iter_warmup = fixef.algo$iter_warmup, 
-                                    algo_iter_projAfterAcc = fixef.algo$iter_projAfterAcc, 
-                                    algo_iter_grandAcc = fixef.algo$iter_grandAcc)
+                                    fixef.algo = fixef.algo)
 
         X_demean = vars_demean$X_demean
         y_demean = vars_demean$y_demean
@@ -1835,15 +1823,12 @@ feols = function(fml, data, vcov, weights, offset, subset, split, fsplit, split.
       gc()
     }
 
-    vars_demean = cpp_demean(y, X, weights, iterMax = fixef.iter,
+    vars_demean = fixest_demean(y, X, weights, iterMax = fixef.iter,
                              diffMax = fixef.tol, r_nb_id_Q = fixef_sizes,
                              fe_id_list = fixef_id_list, table_id_I = fixef_table_vector,
                              slope_flag_Q = slope_flag, slope_vars_list = slope_vars,
                              r_init = init, nthreads = nthreads,
-                             algo_extraProj = fixef.algo$extraProj, 
-                             algo_iter_warmup = fixef.algo$iter_warmup, 
-                             algo_iter_projAfterAcc = fixef.algo$iter_projAfterAcc, 
-                             algo_iter_grandAcc = fixef.algo$iter_grandAcc)
+                             fixef.algo = fixef.algo)
     
     y_demean = vars_demean$y_demean
     if(onlyFixef){

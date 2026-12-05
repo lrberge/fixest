@@ -2822,15 +2822,12 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
     X = 0
   }
 
-  vars_demean = cpp_demean(y, X, weights, iterMax = iter,
+  vars_demean = fixest_demean(y, X, weights, iterMax = iter,
                            diffMax = tol, r_nb_id_Q = fixef_sizes,
                            fe_id_list = all_index_info$index, table_id_I = fixef_table_vector,
                            slope_flag_Q = slope.flag, slope_vars_list = slope.vars,
                            r_init = 0, nthreads = nthreads, 
-                           algo_extraProj = fixef.algo$extraProj, 
-                           algo_iter_warmup = fixef.algo$iter_warmup, 
-                           algo_iter_projAfterAcc = fixef.algo$iter_projAfterAcc, 
-                           algo_iter_grandAcc = fixef.algo$iter_grandAcc)
+                           fixef.algo = fixef.algo)
 
   # Internal call
   if(fe_info){
