@@ -38,6 +38,15 @@ jobs:
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
 
+      # withinr (in Suggests) is not on CRAN yet: its repository is added.
+      # This is done in the .Rprofile of the project, which masks the one
+      # written by setup-r (hence its argument extra-repositories has no effect)
+      - name: Add the repository of withinr
+        shell: Rscript {0}
+        run: |
+          cat('\noptions(repos = c(withinr = "https://py-econometrics.r-universe.dev", getOption("repos")))\n',
+              file = ".Rprofile", append = TRUE)
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
