@@ -17,6 +17,8 @@
 
 - fix bug in the Newey-West VCOV for time series (`NW(lag)`): with `nthreads > 1`, the last lags could be left out of the sum because of an integer division in the chunking of the lags (`cpp_newey_west`). The standard-errors then depended on the number of threads, for some combinations of lag and number of threads. Results with `nthreads = 1` were not affected.
 
+- fix bug in `feols`: the arguments `fixef.tol` and `fixef.iter` were ignored (the default values were used) in split sample estimations, in estimations with stepwise fixed-effects and in `feols.fit`.
+
 ## Vignettes
 
 - consolidate the two `etable` vignettes (`exporting_tables` and `etable_new_features`) into a single document. By GMD, #648.
