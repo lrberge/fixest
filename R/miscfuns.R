@@ -2422,7 +2422,7 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
     check_arg(tol, "numeric scalar GT{0}")
     check_arg(notes, "logical scalar")
     check_set_arg(sample, "match(original, estimation)")
-    check_arg("NULL class(demeaning_algo)", fixef.algo)
+    check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo)")
 
     validate_dots(valid_args = "fe_info", stop = TRUE)
     dots = list(...)
@@ -2742,6 +2742,7 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
     }
   }
 
+  fixef.algo = setup_fixef_algo(fixef.algo)
   if(inherits(fixef.algo, "demeaning_lsmr") && missing(tol)){
     # default tolerance of LSMR
     tol = 1e-8

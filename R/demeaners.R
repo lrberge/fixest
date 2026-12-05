@@ -43,6 +43,9 @@
 #' base$fe = rep(1:5, 30)
 #'
 #' if(requireNamespace("withinr", quietly = TRUE)){
+#'   # "lsmr" is a shortcut for demeaning_lsmr()
+#'   feols(y ~ x1 | species[x2] + fe, base, fixef.algo = "lsmr")
+#'
 #'   feols(y ~ x1 | species[x2] + fe, base, fixef.tol = 1e-10,
 #'         fixef.algo = demeaning_lsmr(preconditioner = "additive"))
 #' }
@@ -71,6 +74,22 @@ fixest_require_withinr = function(){
          "install.packages('withinr', repos = c('https://py-econometrics.r-universe.dev', ",
          "'https://cloud.r-project.org'))")
   }
+}
+
+setup_fixef_algo = function(fixef.algo){
+  # fixef.algo: the argument `fixef.algo` of feols/feglm/demean, already checked
+  # => returns a list: the settings of fixest's default MAP or a demeaning_lsmr object
+
+  if(is.character(fixef.algo)){
+    check_set_arg(fixef.algo, "match(map, lsmr)", .up = 1)
+    fixef.algo = if(fixef.algo == "lsmr") demeaning_lsmr() else NULL
+  }
+
+  if(is.null(fixef.algo)){
+    fixef.algo = demeaning_algo(internal = TRUE)
+  }
+
+  fixef.algo
 }
 
 fixest_demean = function(y, X_raw, r_weights, iterMax, diffMax, r_nb_id_Q,
