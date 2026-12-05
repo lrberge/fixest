@@ -2274,6 +2274,8 @@ xpd = function(fml, ..., add = NULL, lhs = NULL, rhs = NULL, add.after_pipe = NU
 #' @param iter Number of iterations, default is 2000.
 #' @param tol Stopping criterion of the algorithm. Default is `1e-6`. The algorithm stops when the 
 #' maximum absolute increase in the coefficients values is lower than `tol`.
+#' With the LSMR backend (see [`demeaning_lsmr`]), the default is `1e-8` and the stopping
+#' criterion is the one of LSMR.
 #' @param na.rm Logical, default is `TRUE`. If `TRUE` and the input data contains any NA value, 
 #' then any observation with NA will be discarded leading to an output with less observations than 
 #' the input. If `FALSE`, if NAs are present the output will also be filled with NAs for each NA 
@@ -2420,7 +2422,7 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
     check_arg(tol, "numeric scalar GT{0}")
     check_arg(notes, "logical scalar")
     check_set_arg(sample, "match(original, estimation)")
-    check_arg("NULL class(demeaning_algo)", fixef.algo)
+    check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo)")
 
     validate_dots(valid_args = "fe_info", stop = TRUE)
     dots = list(...)
@@ -2740,6 +2742,12 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
     }
   }
 
+  fixef.algo = setup_fixef_algo(fixef.algo)
+  if(inherits(fixef.algo, "demeaning_lsmr") && missing(tol)){
+    # default tolerance of LSMR
+    tol = 1e-8
+  }
+
   #
   # Unclassing fes
   #
@@ -2822,15 +2830,12 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
     X = 0
   }
 
-  vars_demean = cpp_demean(y, X, weights, iterMax = iter,
+  vars_demean = fixest_demean(y, X, weights, iterMax = iter,
                            diffMax = tol, r_nb_id_Q = fixef_sizes,
                            fe_id_list = all_index_info$index, table_id_I = fixef_table_vector,
                            slope_flag_Q = slope.flag, slope_vars_list = slope.vars,
                            r_init = 0, nthreads = nthreads, 
-                           algo_extraProj = fixef.algo$extraProj, 
-                           algo_iter_warmup = fixef.algo$iter_warmup, 
-                           algo_iter_projAfterAcc = fixef.algo$iter_projAfterAcc, 
-                           algo_iter_grandAcc = fixef.algo$iter_grandAcc)
+                           fixef.algo = fixef.algo)
 
   # Internal call
   if(fe_info){
@@ -3475,6 +3480,19 @@ demeaning_algo = function(extraProj = 0, iter_warmup = 15, iter_projAfterAcc = 4
   class(res) = "demeaning_algo"
   
   res
+}
+
+#' @rdname demeaning_algo
+#'
+#' @details
+#' `demeaning_map` is an alias of `demeaning_algo`: it is the counterpart of
+#' [`demeaning_lsmr`], which selects the LSMR backend.
+#'
+#' @export
+demeaning_map = function(extraProj = 0, iter_warmup = 15, iter_projAfterAcc = 40,
+                         iter_grandAcc = 4){
+
+  demeaning_algo(extraProj, iter_warmup, iter_projAfterAcc, iter_grandAcc)
 }
 
 #### ------------- ####
@@ -7558,9 +7576,11 @@ setFixest_estimation = function(data = NULL, panel.id = NULL, fixef.rm = "perfec
                                 fixef.tol = 1e-6, fixef.iter = 10000, collin.tol = 1e-10,
                                 lean = FALSE, verbose = 0, warn = TRUE, fixef.keep_names = NULL,
                                 demeaned = FALSE, mem.clean = FALSE, glm.iter = 25,
-                                glm.tol = 1e-8, data.save = FALSE, reset = FALSE){
+                                glm.tol = 1e-8, fixef.algo = NULL, data.save = FALSE, reset = FALSE){
 
   check_set_arg(fixef.rm, "match(singletons, infinite_coef, perfect_fit, none)")
+  check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo)")
+  if(is.character(fixef.algo)) check_set_arg(fixef.algo, "match(map, lsmr)")
   check_arg(fixef.tol, collin.tol, glm.tol, "numeric scalar GT{0}")
   check_arg(fixef.iter, glm.iter, "integer scalar GE{1}")
   check_arg(verbose, "integer scalar GE{0}")

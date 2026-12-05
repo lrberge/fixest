@@ -15,6 +15,8 @@
 
 - fix bug in `hatvalues.fixest`: weights were not accounted for in models without fixed-effects, and the dispersion was not divided out for quasi-family GLMs. This also affected the HC2/HC3 VCOVs.
 
+- fix bug in `feols`: the arguments `fixef.tol` and `fixef.iter` were ignored (the default values were used) in split sample estimations, in estimations with stepwise fixed-effects and in `feols.fit`.
+
 ## Vignettes
 
 - consolidate the two `etable` vignettes (`exporting_tables` and `etable_new_features`) into a single document. By GMD, #648.
@@ -26,6 +28,8 @@
 ## New features
 
 - new method `cooks.distance.fixest`, which computes Cook's distance for `feols` and `feglm` estimations using `hatvalues`.
+
+- new demeaning backend: with `fixef.algo = "lsmr"`, the fixed-effects are partialled out with the LSMR solver of the optional package `withinr`. It performs very well when the structure of the fixed-effects is sparse (e.g. workers who rarely change firm), a case in which the default algorithm needs many iterations. See `demeaning_lsmr()`.
 
 ## Other
 

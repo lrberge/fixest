@@ -287,9 +287,13 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
   check_arg("logical scalar", demeaned, notes, warn, mem.clean, only.coef, data.save)
   
   if(origin_type %in% c("feols", "feglm")){
-    check_arg("NULL class(demeaning_algo)", fixef.algo)
-    if(is.null(fixef.algo)){
-      fixef.algo = demeaning_algo(internal = TRUE)
+    check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo)")
+    fixef.algo = setup_fixef_algo(fixef.algo)
+
+    is_fixef.tol_set = "fixef.tol" %in% c(args, names(getOption("fixest_estimation")))
+    if(inherits(fixef.algo, "demeaning_lsmr") && !is_fixef.tol_set){
+      # default tolerance of LSMR
+      fixef.tol = 1e-8
     }
   }
 
