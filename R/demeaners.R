@@ -26,10 +26,10 @@
 #' its number of threads (default is 1).
 #'
 #' @return
-#' An object of class `demeaning_lsmr`.
+#' An object of class `demeaning_lsmr`, which is also of class `demeaning_algo`.
 #'
 #' @seealso
-#' [`demeaning_algo`] for the settings of the native algorithm.
+#' [`demeaning_map`] for the settings of the native algorithm.
 #'
 #' @examples
 #'
@@ -56,7 +56,7 @@ demeaning_lsmr = function(preconditioner = "auto", local_size = NULL){
   }
 
   res = list(preconditioner = preconditioner, local_size = local_size)
-  class(res) = "demeaning_lsmr"
+  class(res) = c("demeaning_lsmr", "demeaning_algo")
 
   res
 }
@@ -72,9 +72,9 @@ fixest_require_withinr = function(){
 
 setup_fixef_algo = function(fixef.algo){
   # fixef.algo: the argument `fixef.algo` of feols/feglm/demean
-  # => returns the settings of the native algorithm (a list) or a demeaning_lsmr object
+  # => returns a list: the settings of the native algorithm or a demeaning_lsmr object
 
-  check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo, demeaning_lsmr)", .up = 1)
+  check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo)", .up = 1)
 
   if(is.character(fixef.algo)){
     check_set_arg(fixef.algo, "match(map, lsmr)", .up = 1)

@@ -89,7 +89,7 @@ settings, it's more a matter of try-and-see.
 It can also be equal to an object obtained with \code{\link{demeaning_lsmr}}: the demeaning is then
 performed with the LSMR solver of the package \code{withinr} instead of the native algorithm,
 and the default of \code{fixef.tol} becomes \code{1e-8}. The character strings \code{"map"} and \code{"lsmr"}
-are shortcuts for \code{demeaning_algo()} and \code{demeaning_lsmr()}.}
+are shortcuts for \code{demeaning_map()} (an alias of \code{demeaning_algo()}) and \code{demeaning_lsmr()}.}
 
 \item{na.rm}{Logical, default is \code{TRUE}. If \code{TRUE} and the input data contains any NA value,
 then any observation with NA will be discarded leading to an output with less observations than

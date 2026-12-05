@@ -58,7 +58,7 @@
 #' It can also be equal to an object obtained with [`demeaning_lsmr`]: the demeaning is then
 #' performed with the LSMR solver of the package `withinr` instead of the native algorithm,
 #' and the default of `fixef.tol` becomes `1e-8`. The character strings `"map"` and `"lsmr"`
-#' are shortcuts for `demeaning_algo()` and `demeaning_lsmr()`.
+#' are shortcuts for `demeaning_map()` (an alias of `demeaning_algo()`) and `demeaning_lsmr()`.
 #'
 #' @details
 #' The method used to demean each variable along the fixed-effects is based on Berge (2018), since 

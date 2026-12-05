@@ -15,7 +15,7 @@ demeaning_lsmr(preconditioner = "auto", local_size = NULL)
 window of LSMR.}
 }
 \value{
-An object of class \code{demeaning_lsmr}.
+An object of class \code{demeaning_lsmr}, which is also of class \code{demeaning_algo}.
 }
 \description{
 Creates the object to pass to the argument \code{fixef.algo} of \code{\link{feols}}, \code{\link{feglm}},
@@ -52,5 +52,5 @@ if(requireNamespace("withinr", quietly = TRUE)){
 
 }
 \seealso{
-\code{\link{demeaning_algo}} for the settings of the native algorithm.
+\code{\link{demeaning_map}} for the settings of the native algorithm.
 }

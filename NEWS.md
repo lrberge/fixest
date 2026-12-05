@@ -3,7 +3,7 @@
 
 ## New features
 
-- the argument `fixef.algo` of `feols`, `feglm`, `fepois`, their `.fit` counterparts and `demean` now accepts a new demeaning backend, created with the new function `demeaning_lsmr()`: the fixed-effects (and the varying slopes) are then partialled out with the preconditioned LSMR solver of the optional package `withinr` instead of the native method of alternating projections. The strings `"map"` and `"lsmr"` are shortcuts. The arguments `fixef.tol` and `fixef.iter` apply to both backends; with LSMR the default tolerance is `1e-8`. `fixef.algo` can also be set in `setFixest_estimation`.
+- the argument `fixef.algo` of `feols`, `feglm`, `fepois`, their `.fit` counterparts and `demean` now accepts a new demeaning backend, created with the new function `demeaning_lsmr()`: the fixed-effects (and the varying slopes) are then partialled out with the preconditioned LSMR solver of the optional package `withinr` instead of the native method of alternating projections. The new function `demeaning_map()` is an alias of `demeaning_algo()`, the counterpart for the native algorithm. The strings `"map"` and `"lsmr"` are shortcuts. The arguments `fixef.tol` and `fixef.iter` apply to both backends; with LSMR the default tolerance is `1e-8`. `fixef.algo` can also be set in `setFixest_estimation`.
 
 ## Bug fixes
 

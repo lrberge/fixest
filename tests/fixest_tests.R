@@ -2212,6 +2212,15 @@ fml_4fe = ln_euros ~ ln_dist | Origin + Destination + Product + Year
 # "map" is the native algorithm
 test(coef(feols(fml_4fe, base, fixef.algo = "map")), coef(feols(fml_4fe, base)))
 
+# demeaning_map() is an alias of demeaning_algo()
+test(identical(demeaning_map(extraProj = 2), demeaning_algo(extraProj = 2)), TRUE)
+est = feols(fml_4fe, base, fixef.algo = demeaning_algo(iter_warmup = 2))
+est_map = feols(fml_4fe, base, fixef.algo = demeaning_map(iter_warmup = 2))
+test(coef(est_map), coef(est))
+test(est_map$iterations, est$iterations)
+test(coef(fepois(Euros ~ ln_dist | Origin + Destination, base, fixef.algo = demeaning_map())),
+     coef(fepois(Euros ~ ln_dist | Origin + Destination, base)))
+
 # wrong values
 test(feols(fml_2fe, base, fixef.algo = "mystery"), "err")
 test(feols(fml_2fe, base, fixef.algo = 1), "err")
@@ -2450,6 +2459,9 @@ if(requireNamespace("withinr", quietly = TRUE)){
   #
   # 6) Arguments
   #
+
+  # demeaning_lsmr() creates a demeaning_algo object, like demeaning_algo()
+  test(inherits(demeaning_lsmr(), "demeaning_algo"), TRUE)
 
   # "lsmr" is a shortcut for demeaning_lsmr()
   test(coef(feols(fml_2fe, base, fixef.algo = "lsmr")),

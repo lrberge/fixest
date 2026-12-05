@@ -2420,7 +2420,7 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
     check_arg(tol, "numeric scalar GT{0}")
     check_arg(notes, "logical scalar")
     check_set_arg(sample, "match(original, estimation)")
-    check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo, demeaning_lsmr)")
+    check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo)")
 
     validate_dots(valid_args = "fe_info", stop = TRUE)
     dots = list(...)
@@ -3478,6 +3478,19 @@ demeaning_algo = function(extraProj = 0, iter_warmup = 15, iter_projAfterAcc = 4
   class(res) = "demeaning_algo"
   
   res
+}
+
+#' @rdname demeaning_algo
+#'
+#' @details
+#' `demeaning_map` is an alias of `demeaning_algo`: it is the counterpart of
+#' [`demeaning_lsmr`], which selects the LSMR backend.
+#'
+#' @export
+demeaning_map = function(extraProj = 0, iter_warmup = 15, iter_projAfterAcc = 40,
+                         iter_grandAcc = 4){
+
+  demeaning_algo(extraProj, iter_warmup, iter_projAfterAcc, iter_grandAcc)
 }
 
 #### ------------- ####
@@ -7564,7 +7577,7 @@ setFixest_estimation = function(data = NULL, panel.id = NULL, fixef.rm = "perfec
                                 glm.tol = 1e-8, fixef.algo = NULL, data.save = FALSE, reset = FALSE){
 
   check_set_arg(fixef.rm, "match(singletons, infinite_coef, perfect_fit, none)")
-  check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo, demeaning_lsmr)")
+  check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo)")
   check_arg(fixef.tol, collin.tol, glm.tol, "numeric scalar GT{0}")
   check_arg(fixef.iter, glm.iter, "integer scalar GE{1}")
   check_arg(verbose, "integer scalar GE{0}")
