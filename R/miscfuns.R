@@ -2234,11 +2234,6 @@ xpd = function(fml, ..., add = NULL, lhs = NULL, rhs = NULL, add.after_pipe = NU
 #' 
 #' @inheritParams feols
 #' @inheritParams model.matrix.fixest
-#' @param demeaner `NULL` (default), a demeaning backend created by [`MapDemeaner`] or 
-#' [`LsmrDemeaner`], or one of the character strings `"map"` or `"lsmr"`. With `NULL` or `"map"`, 
-#' the native backend is used with the arguments `tol`, `iter` and `fixef.algo`. 
-#' The string `"lsmr"` is a shortcut for `LsmrDemeaner()`. When a backend object is given, 
-#' the three previous arguments must be set in that object instead.
 #' @inheritSection feols Varying slopes
 #'
 #' @param X A matrix, vector, data.frame or a list OR a formula OR a [`feols`] estimation. If equal 
@@ -2390,7 +2385,7 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
                   sample = "estimation",
                   nthreads = getFixest_nthreads(), notes = getFixest_notes(),
                   iter = 2000, tol = 1e-6, 
-                  fixef.reorder = TRUE, fixef.algo = NULL, demeaner = NULL,
+                  fixef.reorder = TRUE, fixef.algo = NULL,
                   na.rm = TRUE, as.matrix = is.atomic(X),
                   im_confident = FALSE, ...) {
 
@@ -2425,7 +2420,7 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
     check_arg(tol, "numeric scalar GT{0}")
     check_arg(notes, "logical scalar")
     check_set_arg(sample, "match(original, estimation)")
-    check_arg("NULL class(demeaning_algo)", fixef.algo)
+    check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo, demeaning_lsmr)")
 
     validate_dots(valid_args = "fe_info", stop = TRUE)
     dots = list(...)
@@ -2745,12 +2740,10 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
     }
   }
 
-  explicit_demeaning_args = intersect(c("tol", "iter", "fixef.algo"), names(match.call()))
-  demeaner = fixest_resolve_demeaner(demeaner, explicit_demeaning_args)
-  if(!is.null(demeaner)){
-    tol = demeaner$fixef_tol
-    iter = demeaner$fixef_maxiter
-    fixef.algo = demeaner$fixef.algo
+  fixef.algo = setup_fixef_algo(fixef.algo)
+  if(inherits(fixef.algo, "demeaning_lsmr") && missing(tol)){
+    # default tolerance of LSMR
+    tol = 1e-8
   }
 
   #
@@ -2840,7 +2833,7 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
                               fe_id_list = all_index_info$index, table_id_I = fixef_table_vector,
                               slope_flag_Q = slope.flag, slope_vars_list = slope.vars,
                               r_init = 0, nthreads = nthreads,
-                              fixef.algo = fixef.algo, demeaner = demeaner)
+                              fixef.algo = fixef.algo)
 
   # Internal call
   if(fe_info){
@@ -7568,13 +7561,10 @@ setFixest_estimation = function(data = NULL, panel.id = NULL, fixef.rm = "perfec
                                 fixef.tol = 1e-6, fixef.iter = 10000, collin.tol = 1e-10,
                                 lean = FALSE, verbose = 0, warn = TRUE, fixef.keep_names = NULL,
                                 demeaned = FALSE, mem.clean = FALSE, glm.iter = 25,
-                                glm.tol = 1e-8, demeaner = NULL, data.save = FALSE, reset = FALSE){
-
-  mc = match.call()
-  args_default = setdiff(names(mc)[-1], "reset")
+                                glm.tol = 1e-8, fixef.algo = NULL, data.save = FALSE, reset = FALSE){
 
   check_set_arg(fixef.rm, "match(singletons, infinite_coef, perfect_fit, none)")
-  demeaner = fixest_resolve_demeaner(demeaner, intersect(c("fixef.tol", "fixef.iter"), args_default))
+  check_arg(fixef.algo, "NULL character scalar | class(demeaning_algo, demeaning_lsmr)")
   check_arg(fixef.tol, collin.tol, glm.tol, "numeric scalar GT{0}")
   check_arg(fixef.iter, glm.iter, "integer scalar GE{1}")
   check_arg(verbose, "integer scalar GE{0}")
@@ -7601,6 +7591,8 @@ setFixest_estimation = function(data = NULL, panel.id = NULL, fixef.rm = "perfec
   }
 
   # Saving the default values
+  mc = match.call()
+  args_default = setdiff(names(mc)[-1], "reset")
 
   # NOTA: we don't allow delayed evaluation => all arguments must have hard values
   for(v in args_default){
@@ -7668,6 +7660,16 @@ getFixest_multi = function(){
 
   x
 }
+
+
+
+
+
+
+
+
+
+
 
 
 

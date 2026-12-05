@@ -3,11 +3,11 @@
 
 ## New features
 
-- new argument `demeaner` in `feols`, `feglm`, `fepois`, their `.fit` counterparts, `demean` and `setFixest_estimation`: it selects the algorithm partialling out the fixed-effects. `MapDemeaner()` is the native method of alternating projections; `LsmrDemeaner()` is the preconditioned LSMR solver of the optional package `withinr`, which also handles varying slopes. The strings `"map"` and `"lsmr"` are shortcuts.
+- the argument `fixef.algo` of `feols`, `feglm`, `fepois`, their `.fit` counterparts and `demean` now accepts a new demeaning backend, created with the new function `demeaning_lsmr()`: the fixed-effects (and the varying slopes) are then partialled out with the preconditioned LSMR solver of the optional package `withinr` instead of the native method of alternating projections. The strings `"map"` and `"lsmr"` are shortcuts. The arguments `fixef.tol` and `fixef.iter` apply to both backends; with LSMR the default tolerance is `1e-8`. `fixef.algo` can also be set in `setFixest_estimation`.
 
 ## Bug fixes
 
-- in `feols`, the arguments `fixef.tol` and `fixef.iter` were ignored in split sample estimations (the default values were used).
+- in `feols`, the arguments `fixef.tol` and `fixef.iter` were ignored in split sample estimations, with stepwise fixed-effects and in `feols.fit` (the default values were used).
 
 # fixest 0.14.2
 

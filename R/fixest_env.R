@@ -20,7 +20,7 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
                       lean = FALSE, verbose = 0, theta.init, fixef.tol = 1e-5,
                       fixef.iter = 10000, collin.tol = 1e-14, deriv.iter = 5000,
                       deriv.tol = 1e-4, glm.iter = 25, glm.tol = 1e-8, etastart, mustart,
-                      fixef.algo = NULL, demeaner = NULL,
+                      fixef.algo = NULL,
                       warn = TRUE, notes = getFixest_notes(), fixef.keep_names, demeaned = FALSE,
                       origin_bis = NULL, origin = "feNmlm", mc_origin, mc_origin_bis, mc_origin_ter,
                       computeModel0 = FALSE, weights = NULL, only.coef = FALSE,
@@ -82,8 +82,8 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
   feNmlm_args = c("NL.fml", "NL.start", "lower", "upper", "NL.start.init", 
                   "jacobian.method", "useHessian", "hessian.args")
   feglm_args = c("family", "weights", "glm.iter", "glm.tol", "etastart", "mustart", 
-                 "collin.tol", "fixef.algo", "demeaner")
-  feols_args = c("weights", "demeaned", "collin.tol", "fixef.algo", "demeaner")
+                 "collin.tol", "fixef.algo")
+  feols_args = c("weights", "demeaned", "collin.tol", "fixef.algo")
   internal_args = c("debug")
 
   deprec_new_old = c("fixef.keep_names" = "combine.quick")
@@ -287,22 +287,13 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
   check_arg("logical scalar", demeaned, notes, warn, mem.clean, only.coef, data.save)
   
   if(origin_type %in% c("feols", "feglm")){
-    check_arg("NULL class(demeaning_algo)", fixef.algo)
-    if(is.null(fixef.algo)){
-      fixef.algo = demeaning_algo(internal = TRUE)
-    }
-  }
+    fixef.algo = setup_fixef_algo(fixef.algo)
 
-  if(origin_type %in% c("feols", "feglm")){
-    explicit_demeaning_args = intersect(c("fixef.tol", "fixef.iter", "fixef.algo"), args)
-    demeaner = fixest_resolve_demeaner(demeaner, explicit_demeaning_args)
-    if(!is.null(demeaner)){
-      fixef.tol = demeaner$fixef_tol
-      fixef.iter = demeaner$fixef_maxiter
-      fixef.algo = demeaner$fixef.algo
+    is_fixef.tol_set = "fixef.tol" %in% c(args, names(getOption("fixest_estimation")))
+    if(inherits(fixef.algo, "demeaning_lsmr") && !is_fixef.tol_set){
+      # default tolerance of LSMR
+      fixef.tol = 1e-8
     }
-  } else {
-    demeaner = NULL
   }
 
   check_set_arg(fixef.rm, "match(singletons, infinite_coef, perfect_fit, none)")
@@ -3074,7 +3065,6 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
   # => because in multiple FE estimations, isFixef  = FALSE
   # In any case there is no extra burden
   assign("fixef.algo", fixef.algo, env)
-  assign("demeaner", demeaner, env)
 
 
   #
@@ -3214,7 +3204,7 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
 
   res = list(nobs = nobs, nobs_origin = nobs_origin, fml = fml_linear, call = mc_origin,
              call_env = call_env, method = origin, method_type = origin_type, 
-             fixef.algo = fixef.algo, demeaner = demeaner)
+             fixef.algo = fixef.algo)
   
   if(data.save){
     res$data = data
@@ -4895,3 +4885,4 @@ split_select = function(items, keep, drop){
 
   which(items %in% res)
 }
+

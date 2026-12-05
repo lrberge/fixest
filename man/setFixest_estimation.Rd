@@ -20,7 +20,7 @@ setFixest_estimation(
   mem.clean = FALSE,
   glm.iter = 25,
   glm.tol = 1e-08,
-  demeaner = NULL,
+  fixef.algo = NULL,
   data.save = FALSE,
   reset = FALSE
 )
@@ -117,11 +117,17 @@ code to avoid memory issues.}
 
 \item{glm.tol}{Tolerance level for the glm algorithm. Default is \code{1e-8}.}
 
-\item{demeaner}{\code{NULL} (default), a demeaning backend created by \code{\link{MapDemeaner}} or
-\code{\link{LsmrDemeaner}}, or one of the character strings \code{"map"} or \code{"lsmr"}. With \code{NULL} or \code{"map"},
-the native backend is used with the arguments \code{fixef.tol}, \code{fixef.iter} and \code{fixef.algo}.
-The string \code{"lsmr"} is a shortcut for \code{LsmrDemeaner()}. When a backend object is given,
-the three previous arguments must be set in that object instead.}
+\item{fixef.algo}{\code{NULL} (default) or an object of class \code{demeaning_algo} obtained with
+the function \code{\link{demeaning_algo}}. If \code{NULL}, it falls to the defaults of \code{\link{demeaning_algo}}.
+This arguments controls the settings of the demeaning algorithm.
+Only play with it if the convergence is slow, i.e. look at the slot \verb{$iterations}, and if any is
+over 50, it may be worth playing around with it. Please read the documentation of the
+function \code{\link{demeaning_algo}}. Be aware that there is no clear guidance on how to change the
+settings, it's more a matter of try-and-see.
+It can also be equal to an object obtained with \code{\link{demeaning_lsmr}}: the demeaning is then
+performed with the LSMR solver of the package \code{withinr} instead of the native algorithm,
+and the default of \code{fixef.tol} becomes \code{1e-8}. The character strings \code{"map"} and \code{"lsmr"}
+are shortcuts for \code{demeaning_algo()} and \code{demeaning_lsmr()}.}
 
 \item{data.save}{Logical scalar, default is \code{FALSE}. If \code{TRUE}, the data used for
 the estimation is saved within the returned object. Hence later calls to predict(),
