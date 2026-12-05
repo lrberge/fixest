@@ -291,6 +291,12 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
     if(is.null(fixef.algo)){
       fixef.algo = demeaning_algo(internal = TRUE)
     }
+
+    is_fixef.tol_set = "fixef.tol" %in% c(args, names(getOption("fixest_estimation")))
+    if(inherits(fixef.algo, "demeaning_lsmr") && !is_fixef.tol_set){
+      # default tolerance of LSMR
+      fixef.tol = 1e-8
+    }
   }
 
   check_set_arg(fixef.rm, "match(singletons, infinite_coef, perfect_fit, none)")

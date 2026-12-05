@@ -2274,6 +2274,8 @@ xpd = function(fml, ..., add = NULL, lhs = NULL, rhs = NULL, add.after_pipe = NU
 #' @param iter Number of iterations, default is 2000.
 #' @param tol Stopping criterion of the algorithm. Default is `1e-6`. The algorithm stops when the 
 #' maximum absolute increase in the coefficients values is lower than `tol`.
+#' With the LSMR backend (see [`demeaning_lsmr`]), the default is `1e-8` and the stopping
+#' criterion is the one of LSMR.
 #' @param na.rm Logical, default is `TRUE`. If `TRUE` and the input data contains any NA value, 
 #' then any observation with NA will be discarded leading to an output with less observations than 
 #' the input. If `FALSE`, if NAs are present the output will also be filled with NAs for each NA 
@@ -2738,6 +2740,11 @@ demean = function(X, f, slope.vars = NULL, slope.flag = NULL, data, weights,
     if(is.null(fixef.algo)){
       fixef.algo = demeaning_algo(internal = TRUE)
     }
+  }
+
+  if(inherits(fixef.algo, "demeaning_lsmr") && missing(tol)){
+    # default tolerance of LSMR
+    tol = 1e-8
   }
 
   #

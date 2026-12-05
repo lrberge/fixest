@@ -1121,6 +1121,10 @@ fixef.fixest = function(object, notes = getFixest_notes(), sorted = TRUE,
   fixef_names = object$fixef_vars
   
   fixef_algo = object$fixef.algo
+  if(inherits(fixef_algo, "demeaning_lsmr")){
+    # the fixed-effects coefficients are always obtained with fixest's default MAP
+    fixef_algo = demeaning_algo(internal = TRUE)
+  }
 
   fixef_id = object$fixef_id
 

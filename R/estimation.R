@@ -55,6 +55,9 @@
 #' over 50, it may be worth playing around with it. Please read the documentation of the 
 #' function [`demeaning_algo`]. Be aware that there is no clear guidance on how to change the 
 #' settings, it's more a matter of try-and-see.
+#' It can also be equal to an object obtained with [`demeaning_lsmr`]: the demeaning is then
+#' performed with the LSMR solver of the package `withinr` instead of fixest's default MAP,
+#' and the default of `fixef.tol` becomes `1e-8`.
 #'
 #' @details
 #' The method used to demean each variable along the fixed-effects is based on Berge (2018), since 
@@ -2752,6 +2755,10 @@ feglm.fit = function(y, X, fixef_df, family = "gaussian", vcov, offset, split,
 
     # weights
     weights = get("weights.value", env)
+
+    # the env has the final values (fixef.tol depends on fixef.algo)
+    fixef.tol = get("fixef.tol", env)
+    fixef.iter = get("fixef.iter", env)
 
     # warn flag
     warn = get("warn", env)
