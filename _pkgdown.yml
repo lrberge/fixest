@@ -106,6 +106,7 @@ reference:
       contents:
         - demean
         - demeaning_algo
+        - demeaning_lsmr
         - to_integer
         - bin
         - ref

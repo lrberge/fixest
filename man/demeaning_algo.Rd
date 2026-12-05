@@ -2,6 +2,7 @@
 % Please edit documentation in R/miscfuns.R
 \name{demeaning_algo}
 \alias{demeaning_algo}
+\alias{demeaning_map}
 \title{Controls the parameters of the demeaning procedure}
 \usage{
 demeaning_algo(
@@ -10,6 +11,13 @@ demeaning_algo(
   iter_projAfterAcc = 40,
   iter_grandAcc = 4,
   internal = FALSE
+)
+
+demeaning_map(
+  extraProj = 0,
+  iter_warmup = 15,
+  iter_projAfterAcc = 40,
+  iter_grandAcc = 4
 )
 }
 \arguments{
@@ -102,6 +110,9 @@ over all FEs is run for 15 iterations before switching to the 2 FEs case.
 The above defaults are the outcome of extended empirical applications, and try to strike a
 balance across a majority of cases. Of course you can always get better results by tailoring
 the settings to your problem at hand.
+
+\code{demeaning_map} is an alias of \code{demeaning_algo}: it is the counterpart of
+\code{\link{demeaning_lsmr}}, which selects the LSMR backend.
 }
 \references{
 B. M. Irons, R. Tuck, "A version of the Aitken accelerator for computer iteration",

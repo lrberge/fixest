@@ -29,6 +29,8 @@
 
 - new method `cooks.distance.fixest`, which computes Cook's distance for `feols` and `feglm` estimations using `hatvalues`.
 
+- new demeaning backend: with `fixef.algo = "lsmr"`, the fixed-effects are partialled out with the LSMR solver of the optional package `withinr`. It performs very well when the structure of the fixed-effects is sparse (e.g. workers who rarely change firm), a case in which the default algorithm needs many iterations. See `demeaning_lsmr()`.
+
 ## Other
 
 - new README.md, with more recent benchmarks
