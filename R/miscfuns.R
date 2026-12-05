@@ -3481,6 +3481,19 @@ demeaning_algo = function(extraProj = 0, iter_warmup = 15, iter_projAfterAcc = 4
   res
 }
 
+#' @rdname demeaning_algo
+#'
+#' @details
+#' `demeaning_map` is an alias of `demeaning_algo`: it is the counterpart of
+#' [`demeaning_lsmr`], which selects the LSMR backend.
+#'
+#' @export
+demeaning_map = function(extraProj = 0, iter_warmup = 15, iter_projAfterAcc = 40,
+                         iter_grandAcc = 4){
+
+  demeaning_algo(extraProj, iter_warmup, iter_projAfterAcc, iter_grandAcc)
+}
+
 #### ------------- ####
 #### Internal Funs ####
 ####

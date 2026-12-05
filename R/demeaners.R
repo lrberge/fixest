@@ -34,6 +34,9 @@
 #' @return
 #' An object of class `demeaning_lsmr`, which is also of class `demeaning_algo`.
 #'
+#' @seealso
+#' [`demeaning_map`] for the settings of fixest's default MAP.
+#'
 #' @examples
 #'
 #' base = setNames(iris, c("y", "x1", "x2", "x3", "species"))
