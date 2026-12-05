@@ -15,6 +15,8 @@
 
 - fix bug in `hatvalues.fixest`: weights were not accounted for in models without fixed-effects, and the dispersion was not divided out for quasi-family GLMs. This also affected the HC2/HC3 VCOVs.
 
+- fix bug in `feols`: the arguments `fixef.tol` and `fixef.iter` were ignored (the default values were used) in split sample estimations, in estimations with stepwise fixed-effects and in `feols.fit`.
+
 ## Vignettes
 
 - consolidate the two `etable` vignettes (`exporting_tables` and `etable_new_features`) into a single document. By GMD, #648.
