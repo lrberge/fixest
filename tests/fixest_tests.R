@@ -3515,3 +3515,26 @@ test(as.numeric(lm(y ~ 0 + x1, dm_vs)$coefficients), as.numeric(coef(est_vs)))
 
 
 
+####
+#### feglm.fit arguments ####
+####
+
+chunk("feglm.fit arguments")
+
+# #686: feglm.fit, called by feglm and fepois, read `notes` from the global
+# default instead of the value given to the estimation
+n_notes = function(expr){
+  n = 0
+  withCallingHandlers(expr, message = function(m){
+    n <<- n + 1
+    invokeRestart("muffleMessage")
+  })
+  n
+}
+
+setFixest_notes(TRUE)
+fml_collin = Sepal.Length ~ Petal.Length * Species | Species
+test(n_notes(feglm(fml_collin, iris, notes = FALSE)), 0)
+test(n_notes(fepois(fml_collin, iris, notes = FALSE)), 0)
+test(n_notes(feglm(fml_collin, iris)), 1)
+setFixest_notes(FALSE)
