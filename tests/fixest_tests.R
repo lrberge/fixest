@@ -1732,6 +1732,24 @@ se_NW2 = se(est_panel, NW(2))
 test(se_NW2, se(est_panel, NW(2) ~ id + period))
 test(se_NW2, se(est_panel, vcov_NW(lag = 2)))
 
+# NW time series, compared with sandwich, with 1 and 2 threads
+# (with nthreads > 1, the last lags used to be left out of the meat)
+set.seed(1)
+n_nw = 500
+x_nw = rnorm(n_nw)
+e_nw = as.numeric(arima.sim(list(ar = 0.6), n_nw))
+d_nw = data.frame(t = 1:n_nw, y = 1 + x_nw + e_nw, x = x_nw)
+est_nw = feols(y ~ x, d_nw)
+ssc_nw = ssc(adj = FALSE, cluster.adj = FALSE)
+
+for(lag_nw in 1:25){
+  vcov_sw = sandwich::NeweyWest(lm(y ~ x, d_nw), lag = lag_nw, prewhite = FALSE, adjust = FALSE)
+  for(nt in 1:2){
+    vcov_fe = vcov(est_nw, vcov = NW(lag_nw) ~ t, ssc = ssc_nw, nthreads = nt)
+    test(as.vector(vcov_fe), as.vector(vcov_sw), "~", tol = 1e-8)
+  }
+}
+
 # errors
 est = feols(y ~ x1, base_did)
 test(se(est, NW ~ period), "err")

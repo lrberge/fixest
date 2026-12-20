@@ -15,6 +15,8 @@
 
 - fix bug in `hatvalues.fixest`: weights were not accounted for in models without fixed-effects, and the dispersion was not divided out for quasi-family GLMs. This also affected the HC2/HC3 VCOVs.
 
+- fix bug in the Newey-West VCOV for time series (`NW(lag)`): with `nthreads > 1`, the last lags could be left out of the sum because of an integer division in the chunking of the lags (`cpp_newey_west`). The standard-errors then depended on the number of threads, for some combinations of lag and number of threads. Results with `nthreads = 1` were not affected.
+
 ## Vignettes
 
 - consolidate the two `etable` vignettes (`exporting_tables` and `etable_new_features`) into a single document. By GMD, #648.

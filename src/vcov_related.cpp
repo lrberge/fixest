@@ -58,7 +58,8 @@ NumericMatrix cpp_newey_west(NumericMatrix S, NumericVector w, int nthreads){
   } else {
     // parallelize on each lag
     int n_steps = ceil(1.0 * L / nthreads);
-    int step_size = L / n_steps;
+    // rounded up so that n_steps * step_size >= L: otherwise the last lags are dropped
+    int step_size = ceil(1.0 * L / n_steps);
 
     // we avoid race conditions that way
 
