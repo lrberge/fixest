@@ -3523,6 +3523,22 @@ est_vs = feols(y ~ x1 | species[x2, x3] + fe2[x2], base_vs)
 dm_vs = demean(y + x1 ~ species[x2, x3] + fe2[x2], data = base_vs)
 test(as.numeric(lm(y ~ 0 + x1, dm_vs)$coefficients), as.numeric(coef(est_vs)))
 
+# Combined fixed-effect labels must distinguish the underlying tuples.
+d = data.frame(a = rep(c("x_y", "x"), each = 4),
+               b = rep(c("z", "y_z"), each = 4),
+               x = c(0:3, 2:5), y = c(1, 2, 4, 8, 8, 16, 32, 64),
+               tuple = rep(1:2, each = 4))
+for(fit in list(feols, fepois)){
+  for(keep in list(NULL, TRUE)){
+    err = try(fit(y ~ x | a^b, d, fixef.keep_names = keep), silent = TRUE)
+    stopifnot(inherits(err, "try-error"),
+              grepl("same label", as.character(err), fixed = TRUE))
+  }
+  numeric = coef(fit(y ~ x | a^b, d, fixef.keep_names = FALSE))
+  explicit = coef(fit(y ~ x | tuple, d))
+  stopifnot(isTRUE(all.equal(numeric, explicit)))
+}
+
 
 
 

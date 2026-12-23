@@ -4602,7 +4602,7 @@ prepare_df = function(vars, data, fixef.keep_names = NA_integer_){
     res = data[, all_vars, drop = FALSE]
   } else {
     all_vars_call = str2lang(paste0("list(", paste0(all_vars, collapse = ", "), ")"))
-    data_list = try(eval(all_vars_call, data))
+    data_list = try(eval(all_vars_call, data), silent = TRUE)
 
     # if error: we send it back to the main function
     if(inherits(data_list, "try-error")){
@@ -4689,6 +4689,11 @@ combine_fixef = function(..., keep_names = NULL){
     
   } else if(isFALSE(keep_names)){
     items = 1:length(items[[1]])
+  }
+
+  if(is.character(items) && anyDuplicated(items)){
+    stop("Distinct combinations of fixed effects have the same label when joined with '_'. ",
+         "Use an explicit combined fixed-effect ID or set fixef.keep_names = FALSE.")
   }
   
   items[index]
@@ -6465,6 +6470,10 @@ error_sender = function(expr, ..., clean, up = 0, arg_name){
   res = tryCatch(expr, error = function(e) structure(list(conditionCall(e), conditionMessage(e)), class = "try-error"))
 
   if(inherits(res, "try-error")){
+    if(is.character(res)){
+      err = attr(res, "condition")
+      res = list(conditionCall(err), conditionMessage(err))
+    }
     set_up(1 + up)
     msg = paste0(..., collapse = "")
 
