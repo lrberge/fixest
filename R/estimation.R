@@ -2697,6 +2697,8 @@ feglm.fit = function(y, X, fixef_df, family = "gaussian", vcov, offset, split,
     if(missing(glm.iter)) glm.iter = get("glm.iter", env)
     if(missing(glm.tol)) glm.tol = get("glm.tol", env)
     if(missing(warn)) warn = get("warn", env)
+    if(missing(notes)) notes = get("notes", env)
+    if(missing(mem.clean)) mem.clean = get("mem.clean", env)
     if(missing(verbose)) verbose = get("verbose", env)
     if(missing(only.coef)) only.coef = get("only.coef", env)
 

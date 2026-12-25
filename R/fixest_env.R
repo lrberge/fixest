@@ -2940,6 +2940,7 @@ fixest_env = function(fml, data, family = c("poisson", "negbin", "logit", "gauss
   assign("origin", origin, env)
   assign("origin_type", origin_type, env)
   assign("warn", warn, env)
+  assign("notes", show_notes, env)
   assign("mem.clean", mem.clean, env)
   assign("nthreads", nthreads, env)
   assign("demeaned", demeaned, env)
